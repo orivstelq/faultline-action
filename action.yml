@@ -1,0 +1,55 @@
+name: Faultline required business gate
+description: Verify a pinned Faultline CLI and execute a reviewed loopback policy on the runner host.
+branding:
+  icon: check-square
+  color: blue
+inputs:
+  version:
+    description: Exact approved CLI version (no leading v).
+    required: true
+  sha256:
+    description: Independently reviewed SHA-256 of the archive, or local override binary.
+    required: true
+  platform:
+    description: Explicit native platform os/arch; defaults to the runner's native target.
+    required: false
+  policy:
+    description: Private reviewed gate policy path, supplied by the trusted job.
+    required: true
+  local-binary:
+    description: Explicit local candidate binary for prepublication verification.
+    required: false
+  archive:
+    description: Explicit verified local archive, instead of downloading a pinned stable release.
+    required: false
+  artifact-dir:
+    description: Fresh workspace-relative destination for sanitized artifacts.
+    default: faultline-artifacts
+outputs:
+  status:
+    description: Gate status or ERROR if a validated decision is unavailable.
+    value: ${{ steps.gate.outputs.status }}
+  exit-code:
+    description: Absolute gate exit code.
+    value: ${{ steps.gate.outputs.exit-code }}
+  wrapper-exit-code:
+    description: Required workflow step status including output failures.
+    value: ${{ steps.gate.outputs.wrapper-exit-code }}
+  artifact-path:
+    description: Workspace-relative sanitized artifact directory.
+    value: ${{ steps.gate.outputs.artifact-path }}
+runs:
+  using: composite
+  steps:
+    - id: gate
+      shell: bash
+      env:
+        PYTHONDONTWRITEBYTECODE: "1"
+        FAULTLINE_VERSION: ${{ inputs.version }}
+        FAULTLINE_SHA256: ${{ inputs.sha256 }}
+        FAULTLINE_PLATFORM: ${{ inputs.platform }}
+        FAULTLINE_POLICY: ${{ inputs.policy }}
+        FAULTLINE_LOCAL_BINARY: ${{ inputs.local-binary }}
+        FAULTLINE_ARCHIVE: ${{ inputs.archive }}
+        FAULTLINE_ARTIFACT_DIR: ${{ inputs.artifact-dir }}
+      run: python3 "$GITHUB_ACTION_PATH/runner.py"
